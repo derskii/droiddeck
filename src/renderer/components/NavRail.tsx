@@ -1,6 +1,7 @@
 import React from 'react';
 import { LayoutDashboard, TerminalSquare, Wrench, Settings, Sun, Moon } from 'lucide-react';
 import { useApp, type ActiveTab } from '../context/AppContext';
+import { triggerRipple } from '../utils/ripple';
 
 export const NavRail: React.FC = () => {
   const { activeTab, setActiveTab, settings, updateSettings, t } = useApp();
@@ -26,9 +27,12 @@ export const NavRail: React.FC = () => {
               key={item.id}
               type="button"
               className={`nav-item ${active ? 'active' : ''}`}
-              onClick={() => setActiveTab(item.id)}
+              onClick={(e) => {
+                triggerRipple(e);
+                setActiveTab(item.id);
+              }}
             >
-              <span className="nav-pill">{item.icon}</span>
+              <span className="nav-pill has-ripple">{item.icon}</span>
               <span className="nav-label">{item.label}</span>
             </button>
           );
@@ -38,18 +42,22 @@ export const NavRail: React.FC = () => {
       <div className="nav-footer">
         <button
           type="button"
-          className="rail-chip-btn"
-          onClick={() =>
-            void updateSettings({ language: settings.language === 'ru' ? 'en' : 'ru' })
-          }
+          className="rail-chip-btn has-ripple"
+          onClick={(e) => {
+            triggerRipple(e);
+            void updateSettings({ language: settings.language === 'ru' ? 'en' : 'ru' });
+          }}
           title={t.settings.languageLabel}
         >
           {settings.language.toUpperCase()}
         </button>
         <button
           type="button"
-          className="rail-chip-btn"
-          onClick={() => void updateSettings({ theme: isDark ? 'light' : 'dark' })}
+          className="rail-chip-btn has-ripple"
+          onClick={(e) => {
+            triggerRipple(e);
+            void updateSettings({ theme: isDark ? 'light' : 'dark' });
+          }}
           title={t.settings.themeLabel}
         >
           {isDark ? <Sun size={14} /> : <Moon size={14} />}

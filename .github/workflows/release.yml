@@ -102,11 +102,11 @@ jobs:
           name: DroidDeck ${{ github.ref_name }}
           generate_release_notes: true
           body: |
-            ### DroidDeck — Minimalist MD3 ADB & Fastboot Manager (Windows & Linux)
+            ### DroidDeck ${{ github.ref_name }} — Windows & Linux
 
-            **Highlights / Основные возможности:**
-            - **Live Device Auto-Detection:** Connected ADB, Recovery, Sideload, Fastboot, and Fastbootd devices appear automatically without running `adb devices` or `fastboot devices`.
-            - **Smart Console with Inline Tab Autocomplete:** Start typing `fas` → inline ghost `tboot` → press `Tab` to complete commands, subcommands, partitions, and `adb shell` recipes.
-            - **Battery & Power Telemetry:** Real-time charge %, temperature (°C), voltage (mV/V), current (mA), power (W), health, chemistry, cycle count, and Fastboot `battery-voltage` / `battery-soc-ok`.
-            - **Material Design 3 UI:** Smooth emphasized motion, Dark & Light themes, 5 tonal accent palettes, and full **Russian & English** localization.
+            **What's new in v1.1.0 / Что нового в v1.1.0:**
+            - **3 UI Styles (Settings):** Switch live between **Material Design 3**, **MIUIX**, and **Liquid Glass**, with sharper WCAG AA+ typography, ripple feedback, and GPU-composited transitions.
+            - **Upgraded Console & Device-Aware Autocomplete:** Added `fastboot erase frp` and 35+ partition guides with hover detail inspector, colorized output, log search (`Ctrl+F`), smart auto-scroll, and persistent history across restarts.
+            - **Safety & Security Hardening:** Electron `sandbox: true`, strict IPC/Zip-Slip validation, APK `-g` disabled by default, typed confirmation for fatal bootloader partitions (`abl`, `xbl`, `preloader`, `bootloader`, `lk`), and `fastboot fetch` backup offer for IMEI/calibration (`efs`, `nvram`, `nvdata`, `persist`).
+            - **Performance:** Cached `ToolStatus` (eliminating repeated `--version` spawns), diffed IPC updates, and idle polling throttling when minimized.
           files: artifacts/*

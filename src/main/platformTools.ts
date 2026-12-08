@@ -2,7 +2,8 @@ import AdmZip from 'adm-zip';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { PlatformToolsProgress } from '../shared/types';
-import { getManagedPlatformToolsDir } from './binaryResolver';
+import { isSafeZipEntry } from './zipSafety';
+import { getManagedPlatformToolsDir, invalidateToolStatusCache } from './binaryResolver';
 
 const DOWNLOAD_URLS: Partial<Record<NodeJS.Platform, string>> = {
   win32: 'https://dl.google.com/android/repository/platform-tools-latest-windows.zip',
@@ -52,6 +53,12 @@ export async function installOfficialPlatformTools(
 
     onProgress({ stage: 'extracting', percent: 92 });
     const zip = new AdmZip(tempZipPath);
+    for (const entry of zip.getEntries()) {
+      if (!isSafeZipEntry(parentDir, entry.entryName)) {
+        throw new Error(`Unsafe archive path rejected: ${entry.entryName}`);
+      }
+    }
+
     if (fs.existsSync(targetDir)) {
       fs.rmSync(targetDir, { recursive: true, force: true });
     }
@@ -67,6 +74,7 @@ export async function installOfficialPlatformTools(
     }
 
     fs.rmSync(tempZipPath, { force: true });
+    invalidateToolStatusCache();
     onProgress({ stage: 'done', percent: 100 });
     return { ok: true, dir: targetDir };
   } catch (error) {

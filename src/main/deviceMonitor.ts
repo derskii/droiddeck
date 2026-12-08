@@ -22,11 +22,12 @@ function execCapture(
 ): Promise<{ stdout: string; stderr: string; code: number | null }> {
   return new Promise((resolve) => {
     execFile(binPath, args, { windowsHide: true, timeout }, (err, stdout, stderr) => {
-      const exitCode = err && typeof (err as NodeJS.ErrnoException).code === 'number'
-        ? Number((err as NodeJS.ErrnoException).code)
-        : err
-          ? 1
-          : 0;
+      const exitCode =
+        err && typeof (err as NodeJS.ErrnoException).code === 'number'
+          ? Number((err as NodeJS.ErrnoException).code)
+          : err
+            ? 1
+            : 0;
       resolve({
         stdout: stdout ?? '',
         stderr: stderr ?? '',
@@ -138,35 +139,78 @@ function buildDemoDevices(tick: number): {
   };
 }
 
+/**
+ * Produce a deterministic signature of device states & readings (ignoring updatedAt)
+ * so idle polling avoids redundant IPC renders when nothing actually changed.
+ */
+function buildSnapshotSignature(devices: DeviceInfo[]): string {
+  return JSON.stringify(
+    devices.map((d) => ({
+      ...d,
+      battery: d.battery ? { ...d.battery, updatedAt: 0 } : undefined
+    }))
+  );
+}
+
 export class DeviceMonitor {
   private timer: NodeJS.Timeout | null = null;
   private isPolling = false;
   private paused = false;
+  private windowActive = true;
   private tickCount = 0;
-  private pollIntervalMs = 2000;
+  private basePollIntervalMs = 2000;
   private adbStaticCache = new Map<string, Partial<DeviceInfo>>();
   private fastbootStaticCache = new Map<string, Partial<DeviceInfo>>();
   private fastbootBatteryCache = new Map<string, BatteryTelemetry>();
   private batteryHistory = new Map<string, BatteryHistoryPoint[]>();
   private lastDevices: DeviceInfo[] = [];
+  private lastSignature = '';
 
   constructor(
     private getTools: () => Promise<ToolStatus>,
     private onUpdate: (devices: DeviceInfo[], history: Record<string, BatteryHistoryPoint[]>) => void
   ) {}
 
-  start(pollIntervalMs: number): void {
-    this.pollIntervalMs = pollIntervalMs;
-    this.stop();
-    void this.pollNow();
+  private effectiveIntervalMs(): number {
+    return this.windowActive
+      ? this.basePollIntervalMs
+      : Math.max(this.basePollIntervalMs * 3, 6000);
+  }
+
+  private scheduleTimer(): void {
+    if (this.timer) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
     this.timer = setInterval(() => {
       void this.pollNow();
-    }, this.pollIntervalMs);
+    }, this.effectiveIntervalMs());
+  }
+
+  start(pollIntervalMs: number): void {
+    this.basePollIntervalMs = pollIntervalMs;
+    this.stop();
+    void this.pollNow(true);
+    this.scheduleTimer();
   }
 
   setPollInterval(pollIntervalMs: number): void {
-    if (this.pollIntervalMs === pollIntervalMs && this.timer) return;
-    this.start(pollIntervalMs);
+    if (this.basePollIntervalMs === pollIntervalMs && this.timer) return;
+    this.basePollIntervalMs = pollIntervalMs;
+    if (this.timer) {
+      this.scheduleTimer();
+    }
+  }
+
+  setWindowActive(active: boolean): void {
+    if (this.windowActive === active) return;
+    this.windowActive = active;
+    if (this.timer) {
+      this.scheduleTimer();
+    }
+    if (active) {
+      void this.pollNow();
+    }
   }
 
   setPaused(paused: boolean): void {
@@ -214,6 +258,7 @@ export class DeviceMonitor {
         for (const [k, v] of Object.entries(demo.history)) {
           this.batteryHistory.set(k, v);
         }
+        this.lastSignature = buildSnapshotSignature(demo.devices);
         this.onUpdate(demo.devices, Object.fromEntries(this.batteryHistory.entries()));
         return;
       }
@@ -232,7 +277,6 @@ export class DeviceMonitor {
         ...fbEntries.map((d) => d.serial)
       ]);
 
-      // Prune stale caches
       for (const key of this.adbStaticCache.keys()) {
         if (!activeSerials.has(key)) this.adbStaticCache.delete(key);
       }
@@ -336,8 +380,15 @@ export class DeviceMonitor {
             const voltageMv = parseBatteryVoltageMv(
               voltVars['battery-voltage'] ?? staticInfo.fastbootVars?.['battery-voltage']
             );
-            const socRaw = (socVars['battery-soc-ok'] ?? staticInfo.fastbootVars?.['battery-soc-ok'])?.toLowerCase();
-            const socOk = socRaw === 'yes' || socRaw === 'true' ? true : socRaw === 'no' || socRaw === 'false' ? false : undefined;
+            const socRaw = (
+              socVars['battery-soc-ok'] ?? staticInfo.fastbootVars?.['battery-soc-ok']
+            )?.toLowerCase();
+            const socOk =
+              socRaw === 'yes' || socRaw === 'true'
+                ? true
+                : socRaw === 'no' || socRaw === 'false'
+                  ? false
+                  : undefined;
 
             battery = {
               available: voltageMv !== undefined || socOk !== undefined,
@@ -360,8 +411,14 @@ export class DeviceMonitor {
         }
       }
 
+      const nextSignature = buildSnapshotSignature(resolvedDevices);
       this.lastDevices = resolvedDevices;
-      this.onUpdate(resolvedDevices, Object.fromEntries(this.batteryHistory.entries()));
+
+      // Only push IPC updates when something actually changed (or forced refresh)
+      if (forceDeep || nextSignature !== this.lastSignature) {
+        this.lastSignature = nextSignature;
+        this.onUpdate(resolvedDevices, Object.fromEntries(this.batteryHistory.entries()));
+      }
     } finally {
       this.isPolling = false;
     }

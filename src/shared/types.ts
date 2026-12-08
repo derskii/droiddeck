@@ -12,6 +12,10 @@ export type TransportKind = 'adb' | 'fastboot';
 export type Locale = 'ru' | 'en';
 export type ThemeMode = 'system' | 'dark' | 'light';
 export type AccentPalette = 'teal' | 'blue' | 'sage' | 'rose' | 'mono';
+export type UiStyle = 'md3' | 'miuix' | 'glass';
+
+export type OutputLineTone = 'normal' | 'error' | 'warn' | 'success' | 'meta';
+export type PartitionRisk = 'safe' | 'moderate' | 'critical' | 'fatal';
 
 export interface BatteryTelemetry {
   available: boolean;
@@ -71,18 +75,44 @@ export interface AppSettings {
   language: Locale;
   theme: ThemeMode;
   accent: AccentPalette;
+  uiStyle: UiStyle;
   pollIntervalMs: number;
   autoTargetDevice: boolean;
   customAdbPath: string;
   customFastbootPath: string;
 }
 
+export interface PartitionInfo {
+  name: string;
+  en: string;
+  ru: string;
+  detailsEn: string;
+  detailsRu: string;
+  risk: PartitionRisk;
+  caution?: boolean;
+  backupable?: boolean;
+  backupHintEn?: string;
+  backupHintRu?: string;
+  commonForErase?: boolean;
+  commonForFlash?: boolean;
+}
+
+export interface AutocompleteContext {
+  selectedDevice?: DeviceInfo | null;
+  devices?: DeviceInfo[];
+}
+
 export interface AutocompleteSuggestion {
   insertText: string;
   display: string;
   description: string;
-  kind: 'tool' | 'subcommand' | 'arg' | 'flag' | 'partition';
+  details?: string;
+  risk?: PartitionRisk;
+  backupable?: boolean;
+  backupHint?: string;
+  kind: 'tool' | 'subcommand' | 'arg' | 'flag' | 'partition' | 'device';
   dangerous?: boolean;
+  deviceHint?: boolean;
   appendSpace: boolean;
 }
 
@@ -102,6 +132,7 @@ export interface CommandExitEvent {
   code: number | null;
   durationMs: number;
   cancelled?: boolean;
+  disconnected?: boolean;
 }
 
 export interface PlatformToolsProgress {

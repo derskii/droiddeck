@@ -95,7 +95,15 @@ function readToolVersion(binPath: string, args: string[]): Promise<string | null
   });
 }
 
-export async function getToolStatus(settings: AppSettings): Promise<ToolStatus> {
+// Cache resolved binary paths and versions to avoid spawning `adb --version` / `fastboot --version` on every poll tick.
+const TOOL_STATUS_TTL_MS = 60_000;
+let cachedStatus: { key: string; expiresAt: number; value: ToolStatus } | null = null;
+
+export function invalidateToolStatusCache(): void {
+  cachedStatus = null;
+}
+
+export async function getToolStatus(settings: AppSettings, forceRefresh = false): Promise<ToolStatus> {
   if (process.env.DROIDDECK_DEMO === '1') {
     return {
       adbPath: process.platform === 'win32' ? 'C:\\platform-tools\\adb.exe' : '/usr/bin/adb',
@@ -105,6 +113,17 @@ export async function getToolStatus(settings: AppSettings): Promise<ToolStatus> 
       bundledInstalled: true,
       platform: process.platform
     };
+  }
+
+  const cacheKey = `${settings.customAdbPath}|${settings.customFastbootPath}`;
+  const now = Date.now();
+  if (!forceRefresh && cachedStatus && cachedStatus.key === cacheKey && cachedStatus.expiresAt > now) {
+    // Re-check file existence cheaply via statSync before trusting cached paths
+    const adbOk = !cachedStatus.value.adbPath || isExecutableFile(cachedStatus.value.adbPath);
+    const fbOk = !cachedStatus.value.fastbootPath || isExecutableFile(cachedStatus.value.fastbootPath);
+    if (adbOk && fbOk) {
+      return cachedStatus.value;
+    }
   }
 
   const adbPath = resolveBinary('adb', settings.customAdbPath);
@@ -118,7 +137,7 @@ export async function getToolStatus(settings: AppSettings): Promise<ToolStatus> 
     fastbootPath ? readToolVersion(fastbootPath, ['--version']) : Promise.resolve(null)
   ]);
 
-  return {
+  const value: ToolStatus = {
     adbPath,
     fastbootPath,
     adbVersion,
@@ -126,4 +145,12 @@ export async function getToolStatus(settings: AppSettings): Promise<ToolStatus> 
     bundledInstalled: isExecutableFile(managedAdb) && isExecutableFile(managedFastboot),
     platform: process.platform
   };
+
+  cachedStatus = {
+    key: cacheKey,
+    expiresAt: now + TOOL_STATUS_TTL_MS,
+    value
+  };
+
+  return value;
 }

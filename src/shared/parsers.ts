@@ -1,4 +1,4 @@
-import type { BatteryTelemetry, DeviceMode } from './types';
+import type { BatteryTelemetry, DeviceMode, OutputLineTone } from './types';
 
 export interface ParsedAdbDeviceLine {
   serial: string;
@@ -264,4 +264,38 @@ export function parseBatteryVoltageMv(raw: string | undefined): number | undefin
   if (num < 20) return Math.round(num * 1000);
   if (num > 100000) return Math.round(num / 1000);
   return Math.round(num);
+}
+
+const ERROR_LINE_RE =
+  /(\berror:|\bfailed\b|failure\s*\[|exception|permission denied|cannot load|no such file|device .* not found|no devices\/emulators found|protocol fault|status read failed|usb write failed|unauthorized|remote: '.*(fail|not allowed|denied|error))/i;
+
+const WARN_LINE_RE =
+  /(\bwarning\b|\bwarn\b|waiting for any device|deprecated|< waiting for|\boffline\b)/i;
+
+const SUCCESS_LINE_RE =
+  /(\bokay\b|\bsuccess\b|finished\.\s*total time:|performing streamed install|erasing\s+'|writing\s+'|sending\s+')/i;
+
+/**
+ * Classify a single line of adb/fastboot output for clear visual highlighting.
+ */
+export function classifyOutputLine(
+  line: string,
+  stream: 'stdout' | 'stderr' | 'system'
+): OutputLineTone {
+  if (stream === 'system') return 'error';
+  if (ERROR_LINE_RE.test(line)) return 'error';
+  if (WARN_LINE_RE.test(line)) return 'warn';
+  if (SUCCESS_LINE_RE.test(line)) return 'success';
+  if (line.trimStart().startsWith('(bootloader)')) return 'meta';
+  if (stream === 'stderr' && line.trim()) return 'normal';
+  return 'normal';
+}
+
+/**
+ * Detect whether command output indicates USB disconnection during execution.
+ */
+export function detectDisconnectError(text: string): boolean {
+  return /(device '.*' not found|no devices\/emulators found|device offline|status read failed|usb write failed|protocol fault|broken pipe)/i.test(
+    text
+  );
 }

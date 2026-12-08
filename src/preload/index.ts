@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type {
   AppSettings,
   BatteryHistoryPoint,
@@ -12,7 +12,10 @@ import type {
 export interface DroidDeckApi {
   getSettings: () => Promise<AppSettings>;
   updateSettings: (patch: Partial<AppSettings>) => Promise<AppSettings>;
-  getToolsStatus: () => Promise<ToolStatus>;
+  getHistory: () => Promise<string[]>;
+  addHistory: (command: string) => Promise<string[]>;
+  clearHistory: () => Promise<string[]>;
+  getToolsStatus: (forceRefresh?: boolean) => Promise<ToolStatus>;
   installPlatformTools: () => Promise<{ ok: boolean; dir?: string; error?: string }>;
   getDevicesSnapshot: () => Promise<{
     devices: DeviceInfo[];
@@ -20,16 +23,28 @@ export interface DroidDeckApi {
   }>;
   refreshDevices: () => Promise<void>;
   runCommand: (payload: {
+    runId?: string;
     rawCommand: string;
     selectedSerial: string | null;
     autoTargetDevice: boolean;
-  }) => Promise<{ runId: string; resolvedCommand: string; error?: string }>;
+  }) => Promise<{
+    runId: string;
+    resolvedCommand: string;
+    targetDeviceLabel?: string;
+    error?: string;
+  }>;
   cancelCommand: (runId: string) => Promise<boolean>;
   captureScreenshot: (serial: string) => Promise<{ ok: boolean; path?: string; error?: string }>;
   pickFile: (options: {
     title: string;
     filters: Array<{ name: string; extensions: string[] }>;
   }) => Promise<string | null>;
+  saveFile: (options: {
+    title: string;
+    defaultName: string;
+    filters: Array<{ name: string; extensions: string[] }>;
+  }) => Promise<string | null>;
+  getPathForFile: (file: File) => string;
   windowAction: (action: 'minimize' | 'maximize' | 'close') => Promise<void>;
   isMaximized: () => Promise<boolean>;
   onDevicesUpdate: (
@@ -47,7 +62,10 @@ export interface DroidDeckApi {
 const api: DroidDeckApi = {
   getSettings: () => ipcRenderer.invoke('settings:get'),
   updateSettings: (patch) => ipcRenderer.invoke('settings:update', patch),
-  getToolsStatus: () => ipcRenderer.invoke('tools:status'),
+  getHistory: () => ipcRenderer.invoke('history:get'),
+  addHistory: (command) => ipcRenderer.invoke('history:add', command),
+  clearHistory: () => ipcRenderer.invoke('history:clear'),
+  getToolsStatus: (forceRefresh = false) => ipcRenderer.invoke('tools:status', forceRefresh),
   installPlatformTools: () => ipcRenderer.invoke('tools:install'),
   getDevicesSnapshot: () => ipcRenderer.invoke('devices:snapshot'),
   refreshDevices: () => ipcRenderer.invoke('devices:refresh'),
@@ -55,6 +73,14 @@ const api: DroidDeckApi = {
   cancelCommand: (runId) => ipcRenderer.invoke('command:cancel', runId),
   captureScreenshot: (serial) => ipcRenderer.invoke('tools:screenshot', serial),
   pickFile: (options) => ipcRenderer.invoke('dialog:pickFile', options),
+  saveFile: (options) => ipcRenderer.invoke('dialog:saveFile', options),
+  getPathForFile: (file) => {
+    try {
+      return webUtils.getPathForFile(file);
+    } catch {
+      return file.name;
+    }
+  },
   windowAction: (action) => ipcRenderer.invoke('window:action', action),
   isMaximized: () => ipcRenderer.invoke('window:isMaximized'),
   onDevicesUpdate: (cb) => {

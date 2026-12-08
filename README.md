@@ -4,83 +4,61 @@
 
 # DroidDeck
 
-**Minimalist Material Design 3 graphical manager for ADB & Fastboot (Windows & Linux)**  
-*Минималистичный графический менеджер для ADB и Fastboot в стиле Material Design 3*
+**Clean, responsive desktop manager for ADB & Fastboot (Windows & Linux)**  
+*Понятный и лёгкий графический менеджер для ADB и Fastboot под Windows и Linux*
 
 [![Release](https://img.shields.io/github/v/release/derskii/droiddeck?style=flat-square&color=4db6ac)](https://github.com/derskii/droiddeck/releases/latest)
 [![Build & Test](https://img.shields.io/github/actions/workflow/status/derskii/droiddeck/release.yml?style=flat-square)](https://github.com/derskii/droiddeck/actions)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 
-[🌐 Landing Page](https://derskii.github.io/droiddeck/) · [📦 Download Releases](https://github.com/derskii/droiddeck/releases/latest)
+[🌐 Landing Page](https://derskii.github.io/droiddeck/) · [📦 Download v1.1.0](https://github.com/derskii/droiddeck/releases/latest)
 
 </div>
 
 ---
 
-## ✨ Features / Возможности
+## ✨ What’s inside / Что внутри
 
-- **Auto-Detected Devices (Zero `adb devices` / `fastboot devices`):** Live background polling surfaces connected ADB, Recovery, Sideload, Fastboot, and Fastbootd devices immediately in both the title bar pill and the Overview dashboard.
-- **Smart Console with Inline `Tab` Autocomplete:** Start typing `fas` and see muted inline `tboot`; press **`Tab`** to complete tools, subcommands, flags, partitions (`boot`, `init_boot`, `vbmeta`, ...), and common `adb shell` commands. Drag & drop `.apk`, `.img`, or `.zip` files straight into the console.
-- **Battery & Power Telemetry:**
-  - **ADB Mode:** Charge %, temperature (°C), voltage (mV / V), current (mA), power (W), charging source (AC / USB / Wireless), battery health, chemistry, cycle count, and live sensor sparkline.
-  - **Fastboot Mode:** Polls `battery-voltage` and `battery-soc-ok` safely without interrupting flashing.
-- **Quick Tools:** Visual workflows for APK installation (`-r`, `-d`, `-g`), Fastboot partition flashing with confirmation guard, ADB Sideload, Wireless ADB (`tcpip` / `connect` / `pair`), and lossless ADB PNG screenshots.
-- **1-Click Official Platform Tools Installer:** Automatically detects system `adb`/`fastboot` or downloads Google's official Platform Tools directly inside Settings.
-- **Material Design 3 & Bilingual UI:** Tonal surfaces, emphasized motion curves, Dark & Light themes, 5 accent seeds, and instant **Русский / English** switching.
+- **3 UI Styles (Settings):** Switch live between **Material Design 3**, **MIUIX** (pure OLED black / crisp light), and **Liquid Glass** (frosted translucent cards), with Dark & Light themes and 5 accent palettes.
+- **Zero-Command USB Detection:** Connected ADB, Recovery, Sideload, Fastboot, and Fastbootd devices show up automatically in the top bar and Overview — no need to keep typing `adb devices` or `fastboot devices`.
+- **Smart Console & Device-Aware `Tab` Autocomplete:**
+  - Start typing `fastboot erase fr` → inline `p` → press `Tab`.
+  - Hover or select any suggestion to read what it does, why it’s used, and backup notes right inside the popup.
+  - Built-in color-coded output (`OKAY` / errors / warnings / `(bootloader)`), output search (`Ctrl+F`), smart auto-scroll + Jump-to-bottom pill, saved command history between restarts, and drag-and-drop for `.apk`/`.img`/`.zip` files (with spaces & Cyrillic paths).
+- **Fatal & Critical Partition Safeguards:**
+  - **Fatal bootloader stages (`abl`, `xbl`, `preloader`, `bootloader`, `lk`):** Clear hard warning that erasing kills Fastboot over USB + requires typing the partition name to unlock.
+  - **Critical IMEI & calibration (`efs`, `nvram`, `nvdata`, `persist`):** Warns about permanent IMEI/DRM loss and offers 1-click **`fastboot fetch`** backup before modifying.
+  - Safe APK defaults (`-g` runtime permissions disabled by default).
+- **Battery & Power Sensors:** Charge %, temperature (°C), voltage (mV / V), current (mA), power (W), health, chemistry, cycle count, and live trend in ADB — plus `battery-voltage` & `battery-soc-ok` in Fastboot.
+- **Hardened & Lightweight Electron:** `sandbox: true`, strict IPC validation, Zip-Slip protection, cached `ToolStatus` (no 2s process spawns), diffed IPC updates, and throttled polling when minimized (~310 MB working set, <1% idle CPU).
 
 ---
 
 ## 📸 Screenshots
 
-| Overview (Dark · Русский) | Smart Tab Autocomplete Console |
+| Overview (MD3 Dark · Русский) | Console (`fastboot erase frp` + Risk Details) |
 |---|---|
 | ![Dashboard Dark RU](docs/assets/dashboard-dark-ru.png) | ![Console Autocomplete RU](docs/assets/console-autocomplete-ru.png) |
 
-| Quick Tools | Overview (Light · English) |
+| MIUIX Light (Русский) | Liquid Glass Dark (English) |
 |---|---|
-| ![Tools Dark RU](docs/assets/tools-dark-ru.png) | ![Dashboard Light EN](docs/assets/dashboard-light-en.png) |
+| ![MIUIX Light RU](docs/assets/dashboard-miuix-light-ru.png) | ![Liquid Glass Dark EN](docs/assets/dashboard-glass-dark-en.png) |
 
----
-
-## 🛠 Chosen Stack & Why / Обоснование стека
-
-- **Electron + React 19 + TypeScript + Vite + custom Material Design 3 token system + `esbuild` + `electron-builder` + Vitest**
-  1. **Pixel-identical Material Design 3 across Windows & Linux:** Chromium renders identical tonal surfaces, emphasized cubic-bezier motion, and crisp typography on Windows 10/11 and all Linux desktop environments (GNOME/KDE/Hyprland/X11/Wayland) without WebKitGTK rendering quirks or Qt/GTK styling drift.
-  2. **Non-blocking native process streaming:** Node.js `child_process.spawn` streams `adb` and `fastboot` stdout/stderr in real time without freezing the UI, supports command cancellation, hides console windows cleanly on Windows (`windowsHide: true`), and handles official Google Platform Tools zip extraction cross-platform.
-  3. **End-to-end TypeScript safety:** Shared parsers, command classifier, autocomplete engine, and RU/EN i18n dictionaries are unit-tested with Vitest across both Windows and Linux CI runners.
-
----
-
-## ⌨️ Console Shortcuts
-
-| Shortcut | Action |
+| Style Picker in Settings | Quick Tools (Partition Guides + Safe Defaults) |
 |---|---|
-| `Tab` | Accept inline ghost / selected suggestion |
-| `↑` / `↓` | Navigate suggestions (or command history when menu is closed) |
-| `Enter` | Execute command |
-| `Esc` | Dismiss suggestions popover |
+| ![Settings Styles RU](docs/assets/settings-styles-ru.png) | ![Tools Dark RU](docs/assets/tools-dark-ru.png) |
 
 ---
 
-## 📦 Installation / Установка
+## 📦 Download / Скачать
 
-Download the latest verified builds from **[GitHub Releases](https://github.com/derskii/droiddeck/releases/latest)**:
+Grab verified Windows & Linux builds from **[GitHub Releases](https://github.com/derskii/droiddeck/releases/latest)**:
 
-- **Windows (x64):**
-  - `DroidDeck-1.0.0-win-x64-setup.exe` — NSIS installer
-  - `DroidDeck-1.0.0-win-x64-portable.exe` — standalone portable executable
-- **Linux (x64):**
-  - `DroidDeck-1.0.0-linux-x86_64.AppImage` — universal portable AppImage (`chmod +x ...`)
-  - `DroidDeck-1.0.0-linux-amd64.deb` — Debian / Ubuntu package (`sudo apt install ./DroidDeck-...deb`)
-  - `DroidDeck-1.0.0-linux-x64.tar.gz` — portable tarball
+- **Windows (x64):** `DroidDeck-1.1.0-win-x64-setup.exe` (installer) or `DroidDeck-1.1.0-win-x64-portable.exe` (portable)
+- **Linux (x64):** `DroidDeck-1.1.0-linux-x86_64.AppImage`, `DroidDeck-1.1.0-linux-amd64.deb`, or `DroidDeck-1.1.0-linux-x64.tar.gz`
 
 ---
 
-## 🧑‍💻 Development
+## 🛠 Stack
 
-```bash
-npm install
-npm run typecheck
-npm test
-npm run build
-```
+**Electron + React 19 + TypeScript + Vite + esbuild + electron-builder + Vitest** — chosen for identical MD3/MIUIX/Liquid Glass rendering across Windows and Linux, non-blocking `adb`/`fastboot` process streaming (`windowsHide: true`, `shell: false`), and shared TypeScript validation/testing across both platforms.

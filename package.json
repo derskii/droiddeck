@@ -1,6 +1,6 @@
 {
   "name": "droiddeck",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Minimalist Material Design 3 graphical manager for ADB & Fastboot (Windows & Linux)",
   "author": "derskii",
   "license": "MIT",

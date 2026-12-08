@@ -26,8 +26,12 @@ export interface ConsoleEntry {
   exitCode?: number | null;
   durationMs?: number;
   cancelled?: boolean;
+  disconnected?: boolean;
   running: boolean;
 }
+
+const MAX_CONSOLE_ENTRIES = 120;
+const MAX_ENTRY_CHARS = 200_000;
 
 interface AppContextValue {
   activeTab: ActiveTab;
@@ -36,7 +40,7 @@ interface AppContextValue {
   updateSettings: (patch: Partial<AppSettings>) => Promise<void>;
   t: TranslationDict;
   tools: ToolStatus;
-  refreshTools: () => Promise<void>;
+  refreshTools: (force?: boolean) => Promise<void>;
   toolsProgress: PlatformToolsProgress | null;
   installPlatformTools: () => Promise<void>;
   devices: DeviceInfo[];
@@ -45,6 +49,9 @@ interface AppContextValue {
   setSelectedSerial: (serial: string | null) => void;
   selectedDevice: DeviceInfo | null;
   refreshDevices: () => Promise<void>;
+  commandHistory: string[];
+  recordHistory: (cmd: string) => Promise<void>;
+  clearCommandHistory: () => Promise<void>;
   consoleEntries: ConsoleEntry[];
   activeRunId: string | null;
   executeCommand: (rawCommand: string, options?: { switchToConsole?: boolean }) => Promise<void>;
@@ -56,6 +63,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   language: 'ru',
   theme: 'dark',
   accent: 'teal',
+  uiStyle: 'md3',
   pollIntervalMs: 2000,
   autoTargetDevice: true,
   customAdbPath: '',
@@ -73,6 +81,29 @@ const DEFAULT_TOOLS: ToolStatus = {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
+function appendChunkBounded(
+  chunks: ConsoleEntry['chunks'],
+  next: { stream: 'stdout' | 'stderr' | 'system'; text: string }
+): ConsoleEntry['chunks'] {
+  const totalChars = chunks.reduce((acc, c) => acc + c.text.length, 0);
+  if (totalChars >= MAX_ENTRY_CHARS) return chunks;
+
+  const remaining = MAX_ENTRY_CHARS - totalChars;
+  const slicedText = next.text.length > remaining ? `${next.text.slice(0, remaining)}\n...[truncated]` : next.text;
+
+  // Merge consecutive chunks from the same stream to minimize React DOM nodes
+  if (chunks.length > 0 && chunks[chunks.length - 1].stream === next.stream) {
+    const updated = [...chunks];
+    updated[updated.length - 1] = {
+      stream: next.stream,
+      text: updated[updated.length - 1].text + slicedText
+    };
+    return updated;
+  }
+
+  return [...chunks, { stream: next.stream, text: slicedText }];
+}
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
@@ -81,6 +112,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [devices, setDevices] = useState<DeviceInfo[]>([]);
   const [batteryHistory, setBatteryHistory] = useState<Record<string, BatteryHistoryPoint[]>>({});
   const [selectedSerial, setSelectedSerial] = useState<string | null>(null);
+  const [commandHistory, setCommandHistory] = useState<string[]>([]);
   const [consoleEntries, setConsoleEntries] = useState<ConsoleEntry[]>([]);
   const [activeRunId, setActiveRunId] = useState<string | null>(null);
 
@@ -93,11 +125,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         : s.theme;
     document.documentElement.setAttribute('data-theme', resolvedTheme);
     document.documentElement.setAttribute('data-accent', s.accent);
+    document.documentElement.setAttribute('data-style', s.uiStyle ?? 'md3');
   }, []);
 
-  const refreshTools = useCallback(async () => {
+  const refreshTools = useCallback(async (force = false) => {
     if (!window.droiddeck) return;
-    const status = await window.droiddeck.getToolsStatus();
+    const status = await window.droiddeck.getToolsStatus(force);
     setTools(status);
   }, []);
 
@@ -107,6 +140,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     void window.droiddeck.getSettings().then((loaded) => {
       setSettings(loaded);
       applyThemeAttributes(loaded);
+    });
+
+    void window.droiddeck.getHistory().then((hist) => {
+      setCommandHistory(hist);
     });
 
     void refreshTools();
@@ -129,13 +166,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
 
     const unsubOutput = window.droiddeck.onCommandOutput((chunk: CommandOutputChunk) => {
-      setConsoleEntries((prev) =>
-        prev.map((entry) =>
+      setConsoleEntries((prev) => {
+        const idx = prev.findIndex((e) => e.id === chunk.runId);
+        if (idx === -1) {
+          return [
+            ...prev,
+            {
+              id: chunk.runId,
+              command: '…',
+              chunks: [{ stream: chunk.stream, text: chunk.text }],
+              running: true
+            }
+          ].slice(-MAX_CONSOLE_ENTRIES);
+        }
+        return prev.map((entry) =>
           entry.id === chunk.runId
-            ? { ...entry, chunks: [...entry.chunks, { stream: chunk.stream, text: chunk.text }] }
+            ? { ...entry, chunks: appendChunkBounded(entry.chunks, chunk) }
             : entry
-        )
-      );
+        );
+      });
     });
 
     const unsubExit = window.droiddeck.onCommandExit((ev: CommandExitEvent) => {
@@ -148,7 +197,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 running: false,
                 exitCode: ev.code,
                 durationMs: ev.durationMs,
-                cancelled: ev.cancelled
+                cancelled: ev.cancelled,
+                disconnected: ev.disconnected
               }
             : entry
         )
@@ -158,7 +208,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const unsubProgress = window.droiddeck.onPlatformToolsProgress((prog) => {
       setToolsProgress(prog);
       if (prog.stage === 'done') {
-        void refreshTools();
+        void refreshTools(true);
       }
     });
 
@@ -183,18 +233,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const saved = await window.droiddeck.updateSettings(patch);
         setSettings(saved);
         if (patch.customAdbPath !== undefined || patch.customFastbootPath !== undefined) {
-          void refreshTools();
+          void refreshTools(true);
         }
       }
     },
     [settings, applyThemeAttributes, refreshTools]
   );
 
+  const recordHistory = useCallback(async (cmd: string) => {
+    const trimmed = cmd.trim();
+    if (!trimmed) return;
+    if (window.droiddeck) {
+      const saved = await window.droiddeck.addHistory(trimmed);
+      setCommandHistory(saved);
+    } else {
+      setCommandHistory((prev) => [trimmed, ...prev.filter((c) => c !== trimmed)].slice(0, 100));
+    }
+  }, []);
+
+  const clearCommandHistory = useCallback(async () => {
+    if (window.droiddeck) {
+      const cleared = await window.droiddeck.clearHistory();
+      setCommandHistory(cleared);
+    } else {
+      setCommandHistory([]);
+    }
+  }, []);
+
   const installPlatformTools = useCallback(async () => {
     if (!window.droiddeck) return;
     setToolsProgress({ stage: 'downloading', percent: 0 });
     await window.droiddeck.installPlatformTools();
-    await refreshTools();
+    await refreshTools(true);
   }, [refreshTools]);
 
   const refreshDevices = useCallback(async () => {
@@ -210,37 +280,51 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setActiveTab('console');
       }
 
+      const clientRunId = crypto.randomUUID();
+      setActiveRunId(clientRunId);
+      setConsoleEntries((prev) =>
+        [
+          ...prev,
+          {
+            id: clientRunId,
+            command: trimmed,
+            chunks: [],
+            running: true
+          }
+        ].slice(-MAX_CONSOLE_ENTRIES)
+      );
+
       const res = await window.droiddeck.runCommand({
+        runId: clientRunId,
         rawCommand: trimmed,
         selectedSerial,
         autoTargetDevice: settings.autoTargetDevice
       });
 
       if (res.error) {
-        setConsoleEntries((prev) => [
-          ...prev,
-          {
-            id: res.runId,
-            command: res.resolvedCommand,
-            chunks: [{ stream: 'system', text: `${res.error}\n` }],
-            exitCode: 1,
-            durationMs: 0,
-            running: false
-          }
-        ]);
+        setActiveRunId((curr) => (curr === clientRunId ? null : curr));
+        setConsoleEntries((prev) =>
+          prev.map((entry) =>
+            entry.id === clientRunId
+              ? {
+                  ...entry,
+                  command: res.resolvedCommand || trimmed,
+                  chunks: [{ stream: 'system', text: `${res.error}\n` }],
+                  exitCode: 1,
+                  durationMs: 0,
+                  running: false
+                }
+              : entry
+          )
+        );
         return;
       }
 
-      setActiveRunId(res.runId);
-      setConsoleEntries((prev) => [
-        ...prev,
-        {
-          id: res.runId,
-          command: res.resolvedCommand,
-          chunks: [],
-          running: true
-        }
-      ]);
+      setConsoleEntries((prev) =>
+        prev.map((entry) =>
+          entry.id === clientRunId ? { ...entry, command: res.resolvedCommand } : entry
+        )
+      );
     },
     [selectedSerial, settings.autoTargetDevice]
   );
@@ -279,6 +363,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setSelectedSerial,
         selectedDevice,
         refreshDevices,
+        commandHistory,
+        recordHistory,
+        clearCommandHistory,
         consoleEntries,
         activeRunId,
         executeCommand,

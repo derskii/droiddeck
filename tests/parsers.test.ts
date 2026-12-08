@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  classifyOutputLine,
+  detectDisconnectError,
   parseAdbDevices,
   parseBatteryVoltageMv,
   parseDumpsysBattery,
@@ -104,5 +106,14 @@ Finished. Total time: 0.012s
     const props = parseGetprop('[ro.product.model]: [Pixel 8 Pro]\n[ro.build.version.release]: [15]\n');
     expect(props['ro.product.model']).toBe('Pixel 8 Pro');
     expect(props['ro.build.version.release']).toBe('15');
+  });
+
+  it('classifies console output lines and detects USB disconnect faults', () => {
+    expect(classifyOutputLine("Erasing 'frp' OKAY [  0.011s]", 'stderr')).toBe('success');
+    expect(classifyOutputLine("FAILED (remote: 'not allowed in locked state')", 'stderr')).toBe('error');
+    expect(classifyOutputLine('< waiting for any device >', 'stderr')).toBe('warn');
+    expect(classifyOutputLine('(bootloader) unlocked: yes', 'stderr')).toBe('meta');
+    expect(detectDisconnectError("adb: error: device '39141FDH' not found")).toBe(true);
+    expect(detectDisconnectError('Success')).toBe(false);
   });
 });

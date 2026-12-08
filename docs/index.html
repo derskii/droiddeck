@@ -3,34 +3,34 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>DroidDeck — Minimalist MD3 ADB &amp; Fastboot Manager</title>
+    <title>DroidDeck — ADB &amp; Fastboot Manager</title>
     <style>
       :root {
-        --surface: #0f1414;
-        --surface-low: #161c1c;
+        --surface: #0e1313;
+        --surface-low: #151c1c;
         --surface-card: #1b2222;
-        --surface-high: #242c2c;
-        --on-surface: #e1e8e7;
-        --muted: #9eadaa;
+        --surface-high: #232c2c;
+        --on-surface: #ebf2f1;
+        --muted: #b4c4c1;
         --primary: #80cbc4;
         --on-primary: #003733;
         --primary-container: #144f4a;
-        --on-primary-container: #b2ebe5;
-        --outline: rgba(158, 173, 170, 0.18);
+        --on-primary-container: #b8f1eb;
+        --outline: rgba(180, 196, 193, 0.18);
         --ease: cubic-bezier(0.2, 0, 0, 1);
       }
       [data-theme='light'] {
-        --surface: #f5f9f8;
-        --surface-low: #eff4f3;
-        --surface-card: #e8efee;
-        --surface-high: #dde6e5;
-        --on-surface: #171d1c;
-        --muted: #4c5957;
+        --surface: #f4f8f7;
+        --surface-low: #edf3f2;
+        --surface-card: #e6eeed;
+        --surface-high: #dce6e5;
+        --on-surface: #131918;
+        --muted: #3b4947;
         --primary: #006a64;
         --on-primary: #ffffff;
         --primary-container: #a8eee7;
         --on-primary-container: #00201e;
-        --outline: rgba(23, 29, 28, 0.12);
+        --outline: rgba(19, 25, 24, 0.12);
       }
       * {
         box-sizing: border-box;
@@ -44,7 +44,7 @@
         transition: background-color 240ms var(--ease), color 240ms var(--ease);
       }
       .container {
-        max-width: 1120px;
+        max-width: 1140px;
         margin: 0 auto;
         padding: 0 24px;
       }
@@ -52,7 +52,7 @@
         position: sticky;
         top: 0;
         z-index: 20;
-        backdrop-filter: blur(12px);
+        backdrop-filter: blur(14px);
         background: color-mix(in srgb, var(--surface) 84%, transparent);
         border-bottom: 1px solid var(--outline);
       }
@@ -133,14 +133,14 @@
       }
       h1 {
         margin: 0 auto 16px;
-        max-width: 780px;
-        font-size: clamp(32px, 5vw, 52px);
+        max-width: 800px;
+        font-size: clamp(32px, 5vw, 50px);
         line-height: 1.12;
         letter-spacing: -0.03em;
       }
       .hero p {
         margin: 0 auto 28px;
-        max-width: 650px;
+        max-width: 670px;
         font-size: 17px;
         color: var(--muted);
       }
@@ -177,7 +177,7 @@
       }
       .grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
         gap: 16px;
       }
       .card {
@@ -197,7 +197,7 @@
       }
       .shots-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
         gap: 18px;
       }
       .shot-card {
@@ -263,7 +263,7 @@
             rel="noopener"
             data-i18n="navDownload"
           >
-            Скачать v1.0.0
+            Скачать v1.1.0
           </a>
         </div>
       </div>
@@ -271,11 +271,11 @@
 
     <main class="container">
       <section class="hero">
-        <span class="hero-chip" data-i18n="heroBadge">Material Design 3 · Windows &amp; Linux · RU / EN</span>
-        <h1 data-i18n="heroTitle">Минималистичный графический менеджер для ADB и Fastboot</h1>
+        <span class="hero-chip" data-i18n="heroBadge">MD3 · MIUIX · Liquid Glass · Windows &amp; Linux</span>
+        <h1 data-i18n="heroTitle">Быстрый и понятный менеджер для ADB и Fastboot</h1>
         <p data-i18n="heroDesc">
-          Живое автоопределение подключённых устройств, встроенное автодополнение команд по клавише Tab
-          и телеметрия батареи в реальном времени — без ручного ввода adb devices и fastboot devices.
+          Телефон определяется сам сразу после подключения по USB. Умная консоль с подсказками по Tab,
+          объяснения разделов и защита от случайного стирания важных блоков, плюс датчики батареи в реальном времени.
         </p>
         <div class="hero-cta">
           <a
@@ -294,67 +294,71 @@
             rel="noopener"
             data-i18n="ctaGithub"
           >
-            Репозиторий GitHub
+            Код на GitHub
           </a>
         </div>
 
         <div class="hero-shot">
-          <img src="./assets/dashboard-dark-ru.png" alt="DroidDeck Material Design 3 Dashboard" />
+          <img src="./assets/dashboard-dark-ru.png" alt="DroidDeck Dashboard" />
         </div>
       </section>
 
       <section class="section">
-        <h2 class="section-title" data-i18n="featuresTitle">Ключевые возможности</h2>
+        <h2 class="section-title" data-i18n="featuresTitle">Что умеет DroidDeck</h2>
         <p class="section-sub" data-i18n="featuresSub">
-          Создан для повседневной работы с Android без лишнего визуального шума.
+          Убирает рутину с терминалом и страхует от обидных ошибок при прошивке.
         </p>
         <div class="grid">
           <div class="card">
-            <h3 data-i18n="f1Title">Автоопределение устройств</h3>
+            <h3 data-i18n="f1Title">3 стиля интерфейса</h3>
             <p data-i18n="f1Desc">
-              Устройства в ADB, Recovery, Sideload, Fastboot и Fastbootd определяются автоматически в фоне
-              и отображаются в верхней панели и обзоре.
+              Выбирайте в настройках между Material Design 3, MIUIX (OLED / чистый белый) и Liquid Glass
+              с полупрозрачными матовыми панелями.
             </p>
           </div>
           <div class="card">
-            <h3 data-i18n="f2Title">Умное автодополнение по Tab</h3>
+            <h3 data-i18n="f2Title">Умная консоль и Tab</h3>
             <p data-i18n="f2Desc">
-              Наберите <code>fas</code> — появится подсказка <code>tboot</code>. Нажмите <code>Tab</code>,
-              чтобы дополнить команду, подкоманду, флаг или раздел памяти.
+              Подсказки для <code>fastboot erase frp</code>, 35+ разделов, поиск по логу (<code>Ctrl+F</code>),
+              цветовая подсветка ошибок и сохранённая история команд.
             </p>
           </div>
           <div class="card">
-            <h3 data-i18n="f3Title">Датчики АКБ (ADB и Fastboot)</h3>
+            <h3 data-i18n="f3Title">Защита важных разделов</h3>
             <p data-i18n="f3Desc">
-              Заряд, температура (°C), напряжение (mV/V), ток (mA), мощность (W), циклы и здоровье в ADB,
-              а также <code>battery-voltage</code> и <code>battery-soc-ok</code> в Fastboot.
+              Предупреждения на фатальные разделы (<code>abl</code>, <code>xbl</code>, <code>preloader</code>)
+              и предложение сделать копию для <code>efs</code>, <code>nvram</code>, <code>persist</code>.
             </p>
           </div>
           <div class="card">
-            <h3 data-i18n="f4Title">Подлинный Material Design 3</h3>
+            <h3 data-i18n="f4Title">Датчики АКБ без лишних команд</h3>
             <p data-i18n="f4Desc">
-              Тональные поверхности MD3, плавные переходы, тёмная и светлая темы, 5 цветовых акцентов и
-              мгновенное переключение между русским и английским языками.
+              Заряд, температура (°C), напряжение (mV/V), ток (mA), мощность (W) и циклы в ADB, а также
+              <code>battery-voltage</code> и <code>battery-soc-ok</code> в Fastboot.
             </p>
           </div>
         </div>
       </section>
 
       <section class="section">
-        <h2 class="section-title" data-i18n="shotsTitle">Скриншоты интерфейса</h2>
-        <p class="section-sub" data-i18n="shotsSub">Реальные снимки окна приложения на Windows и Linux.</p>
+        <h2 class="section-title" data-i18n="shotsTitle">Скриншоты</h2>
+        <p class="section-sub" data-i18n="shotsSub">Живые снимки всех трёх стилей и умной консоли.</p>
         <div class="shots-grid">
           <div class="shot-card">
-            <img src="./assets/console-autocomplete-ru.png" alt="Tab Autocomplete Console" />
-            <div class="cap" data-i18n="shot1">Умная консоль с inline-подсказкой и автодополнением по Tab</div>
+            <img src="./assets/console-autocomplete-ru.png" alt="Console Autocomplete" />
+            <div class="cap" data-i18n="shot1">Подсказка <code>fastboot erase frp</code> с подробным описанием и статусом риска</div>
           </div>
           <div class="shot-card">
-            <img src="./assets/tools-dark-ru.png" alt="Quick Tools" />
-            <div class="cap" data-i18n="shot2">Быстрые инструменты: APK, прошивка разделов, Sideload и Wi-Fi ADB</div>
+            <img src="./assets/dashboard-miuix-light-ru.png" alt="MIUIX Light" />
+            <div class="cap" data-i18n="shot2">Стиль MIUIX (светлая тема) с автоопределением ADB и Fastboot</div>
           </div>
           <div class="shot-card">
-            <img src="./assets/dashboard-light-en.png" alt="Light Theme English" />
-            <div class="cap" data-i18n="shot3">Светлая тема MD3 (акцент Pixel Blue) и английский интерфейс</div>
+            <img src="./assets/dashboard-glass-dark-en.png" alt="Liquid Glass Dark" />
+            <div class="cap" data-i18n="shot3">Стиль Liquid Glass (тёмная тема, английский интерфейс)</div>
+          </div>
+          <div class="shot-card">
+            <img src="./assets/settings-styles-ru.png" alt="Settings Styles" />
+            <div class="cap" data-i18n="shot4">Переключатель стилей, тем, акцентов и частоты опроса USB</div>
           </div>
         </div>
       </section>
@@ -362,9 +366,9 @@
       <section class="section">
         <div class="downloads-box">
           <div>
-            <h2 style="margin: 0 0 6px" data-i18n="dlTitle">Готовые сборки v1.0.0</h2>
+            <h2 style="margin: 0 0 6px" data-i18n="dlTitle">Релиз v1.1.0</h2>
             <p style="margin: 0; color: var(--muted)" data-i18n="dlDesc">
-              Windows (Setup + Portable .exe) и Linux (.AppImage, .deb, .tar.gz) с проверкой SHA-256.
+              Проверенные сборки для Windows (Setup + Portable .exe) и Linux (.AppImage, .deb, .tar.gz).
             </p>
           </div>
           <div style="display: flex; gap: 10px; flex-wrap: wrap">
@@ -375,7 +379,7 @@
               rel="noopener"
               data-i18n="dlBtn"
             >
-              Перейти к релизам GitHub
+              Скачать в GitHub Releases
             </a>
           </div>
         </div>
@@ -383,72 +387,74 @@
 
       <footer>
         <span>DroidDeck · MIT License</span>
-        <span>Built with Electron + React + TypeScript + Material Design 3</span>
+        <span>Electron + React + TypeScript · Windows &amp; Linux</span>
       </footer>
     </main>
 
     <script>
       const i18n = {
         ru: {
-          navDownload: 'Скачать v1.0.0',
-          heroBadge: 'Material Design 3 · Windows и Linux · RU / EN',
-          heroTitle: 'Минималистичный графический менеджер для ADB и Fastboot',
+          navDownload: 'Скачать v1.1.0',
+          heroBadge: 'MD3 · MIUIX · Liquid Glass · Windows и Linux',
+          heroTitle: 'Быстрый и понятный менеджер для ADB и Fastboot',
           heroDesc:
-            'Живое автоопределение подключённых устройств, встроенное автодополнение команд по клавише Tab и телеметрия батареи в реальном времени — без ручного ввода adb devices и fastboot devices.',
+            'Телефон определяется сам сразу после подключения по USB. Умная консоль с подсказками по Tab, объяснения разделов и защита от случайного стирания важных блоков, плюс датчики батареи в реальном времени.',
           ctaReleases: 'Скачать для Windows и Linux',
-          ctaGithub: 'Репозиторий GitHub',
-          featuresTitle: 'Ключевые возможности',
-          featuresSub: 'Создан для повседневной работы с Android без лишнего визуального шума.',
-          f1Title: 'Автоопределение устройств',
+          ctaGithub: 'Код на GitHub',
+          featuresTitle: 'Что умеет DroidDeck',
+          featuresSub: 'Убирает рутину с терминалом и страхует от обидных ошибок при прошивке.',
+          f1Title: '3 стиля интерфейса',
           f1Desc:
-            'Устройства в ADB, Recovery, Sideload, Fastboot и Fastbootd определяются автоматически в фоне и отображаются в верхней панели и обзоре.',
-          f2Title: 'Умное автодополнение по Tab',
+            'Выбирайте в настройках между Material Design 3, MIUIX (OLED / чистый белый) и Liquid Glass с полупрозрачными матовыми панелями.',
+          f2Title: 'Умная консоль и Tab',
           f2Desc:
-            'Наберите <code>fas</code> — появится подсказка <code>tboot</code>. Нажмите <code>Tab</code>, чтобы дополнить команду, подкоманду, флаг или раздел памяти.',
-          f3Title: 'Датчики АКБ (ADB и Fastboot)',
+            'Подсказки для <code>fastboot erase frp</code>, 35+ разделов, поиск по логу (<code>Ctrl+F</code>), цветовая подсветка ошибок и сохранённая история команд.',
+          f3Title: 'Защита важных разделов',
           f3Desc:
-            'Заряд, температура (°C), напряжение (mV/V), ток (mA), мощность (W), циклы и здоровье в ADB, а также <code>battery-voltage</code> и <code>battery-soc-ok</code> в Fastboot.',
-          f4Title: 'Подлинный Material Design 3',
+            'Предупреждения на фатальные разделы (<code>abl</code>, <code>xbl</code>, <code>preloader</code>) и предложение сделать копию для <code>efs</code>, <code>nvram</code>, <code>persist</code>.',
+          f4Title: 'Датчики АКБ без лишних команд',
           f4Desc:
-            'Тональные поверхности MD3, плавные переходы, тёмная и светлая темы, 5 цветовых акцентов и мгновенное переключение между русским и английским языками.',
-          shotsTitle: 'Скриншоты интерфейса',
-          shotsSub: 'Реальные снимки окна приложения.',
-          shot1: 'Умная консоль с inline-подсказкой и автодополнением по Tab',
-          shot2: 'Быстрые инструменты: APK, прошивка разделов, Sideload и Wi-Fi ADB',
-          shot3: 'Светлая тема MD3 (акцент Pixel Blue) и английский интерфейс',
-          dlTitle: 'Готовые сборки v1.0.0',
-          dlDesc: 'Windows (Setup + Portable .exe) и Linux (.AppImage, .deb, .tar.gz) с проверкой SHA-256.',
-          dlBtn: 'Перейти к релизам GitHub'
+            'Заряд, температура (°C), напряжение (mV/V), ток (mA), мощность (W) и циклы в ADB, а также <code>battery-voltage</code> и <code>battery-soc-ok</code> в Fastboot.',
+          shotsTitle: 'Скриншоты',
+          shotsSub: 'Живые снимки всех трёх стилей и умной консоли.',
+          shot1: 'Подсказка <code>fastboot erase frp</code> с подробным описанием и статусом риска',
+          shot2: 'Стиль MIUIX (светлая тема) с автоопределением ADB и Fastboot',
+          shot3: 'Стиль Liquid Glass (тёмная тема, английский интерфейс)',
+          shot4: 'Переключатель стилей, тем, акцентов и частоты опроса USB',
+          dlTitle: 'Релиз v1.1.0',
+          dlDesc: 'Проверенные сборки для Windows (Setup + Portable .exe) и Linux (.AppImage, .deb, .tar.gz).',
+          dlBtn: 'Скачать в GitHub Releases'
         },
         en: {
-          navDownload: 'Download v1.0.0',
-          heroBadge: 'Material Design 3 · Windows & Linux · RU / EN',
-          heroTitle: 'Minimalist Graphical Manager for ADB & Fastboot',
+          navDownload: 'Download v1.1.0',
+          heroBadge: 'MD3 · MIUIX · Liquid Glass · Windows & Linux',
+          heroTitle: 'Clean, Fast Desktop Manager for ADB & Fastboot',
           heroDesc:
-            'Live device auto-detection, inline Tab command autocompletion, and real-time battery telemetry — no more typing adb devices or fastboot devices.',
+            'Automatic USB device detection, device-aware Tab autocomplete, plain-English partition guides with brick/IMEI safeguards, and live battery telemetry.',
           ctaReleases: 'Download for Windows & Linux',
           ctaGithub: 'GitHub Repository',
-          featuresTitle: 'Core Features',
-          featuresSub: 'Engineered for everyday Android workflows without visual clutter.',
-          f1Title: 'Zero-Command Device Discovery',
+          featuresTitle: 'Built for everyday Android work',
+          featuresSub: 'Removes terminal busywork and guards critical bootloader & IMEI partitions.',
+          f1Title: '3 Interface Styles',
           f1Desc:
-            'Automatically detects ADB, Recovery, Sideload, Fastboot, and Fastbootd devices in the background and surfaces them in the top bar and dashboard.',
-          f2Title: 'Inline Tab Autocompletion',
+            'Switch live between Material Design 3, MIUIX (OLED black / pure white), and Liquid Glass frosted panels.',
+          f2Title: 'Smart Tab Console',
           f2Desc:
-            'Type <code>fas</code> to see ghost <code>tboot</code>. Press <code>Tab</code> to complete tools, subcommands, flags, and partition names.',
-          f3Title: 'Battery & Power Sensors',
+            'Includes <code>fastboot erase frp</code>, 35+ partitions, log search (<code>Ctrl+F</code>), colorized output, and persistent history.',
+          f3Title: 'Fatal & Critical Partition Guards',
           f3Desc:
-            'Level, temperature (°C), voltage (mV/V), current (mA), power (W), cycle count, and health in ADB — plus <code>battery-voltage</code> & <code>battery-soc-ok</code> in Fastboot.',
-          f4Title: 'Authentic Material Design 3',
+            'Hard typed confirmation on fatal bootloader partitions (<code>abl</code>, <code>xbl</code>, <code>preloader</code>) and backup prompts for <code>efs</code>/<code>nvram</code>/<code>persist</code>.',
+          f4Title: 'Live Battery Telemetry',
           f4Desc:
-            'MD3 tonal surfaces, emphasized motion curves, Dark & Light themes, 5 accent palettes, and instant Russian / English switching.',
-          shotsTitle: 'Interface Screenshots',
-          shotsSub: 'Real captures from the desktop app.',
-          shot1: 'Smart console with inline ghost suggestion & Tab completion',
-          shot2: 'Quick Tools: APK installer, Fastboot flasher, Sideload & Wireless ADB',
-          shot3: 'MD3 Light theme (Pixel Blue accent) with English localization',
-          dlTitle: 'Verified Releases v1.0.0',
-          dlDesc: 'Windows (Setup + Portable .exe) and Linux (.AppImage, .deb, .tar.gz) with SHA-256 checksums.',
+            'Level, temp (°C), voltage (mV/V), current (mA), power (W), and cycle count in ADB, plus Fastboot voltage & flash-safety checks.',
+          shotsTitle: 'Screenshots',
+          shotsSub: 'Real captures across MD3, MIUIX, Liquid Glass, and Console.',
+          shot1: 'Inline <code>fastboot erase frp</code> completion with full partition explanation',
+          shot2: 'MIUIX Light theme with automatic ADB & Fastboot detection',
+          shot3: 'Liquid Glass Dark theme with English UI',
+          shot4: 'Live style switcher, themes, accent seeds, and USB polling controls',
+          dlTitle: 'Release v1.1.0',
+          dlDesc: 'Verified Windows (Setup + Portable .exe) and Linux (.AppImage, .deb, .tar.gz) builds with SHA-256.',
           dlBtn: 'Open GitHub Releases'
         }
       };

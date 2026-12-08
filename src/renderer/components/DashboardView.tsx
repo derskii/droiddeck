@@ -233,7 +233,7 @@ export const DashboardView: React.FC = () => {
 
                     {selectedDevice.codename && (
                       <div className="kv-tile">
-                        <span className="kv-label">Codename</span>
+                        <span className="kv-label">{t.dashboard.codename}</span>
                         <span className="kv-value mono">{selectedDevice.codename}</span>
                       </div>
                     )}
@@ -309,6 +309,7 @@ export const DashboardView: React.FC = () => {
                         <>
                           <button
                             type="button"
+                            title={t.console.tooltips.rebootSystem}
                             className="btn btn-tonal btn-sm"
                             onClick={() => runPowerAction('adb reboot')}
                           >
@@ -316,6 +317,7 @@ export const DashboardView: React.FC = () => {
                           </button>
                           <button
                             type="button"
+                            title={t.console.tooltips.rebootBootloader}
                             className="btn btn-tonal btn-sm"
                             onClick={() => runPowerAction('adb reboot bootloader')}
                           >
@@ -323,6 +325,7 @@ export const DashboardView: React.FC = () => {
                           </button>
                           <button
                             type="button"
+                            title={t.console.tooltips.rebootRecovery}
                             className="btn btn-tonal btn-sm"
                             onClick={() => runPowerAction('adb reboot recovery')}
                           >
@@ -330,6 +333,7 @@ export const DashboardView: React.FC = () => {
                           </button>
                           <button
                             type="button"
+                            title={t.console.tooltips.rebootFastbootd}
                             className="btn btn-tonal btn-sm"
                             onClick={() => runPowerAction('adb reboot fastboot')}
                           >
@@ -337,6 +341,7 @@ export const DashboardView: React.FC = () => {
                           </button>
                           <button
                             type="button"
+                            title={t.console.tooltips.powerOff}
                             className="btn btn-outlined btn-sm"
                             onClick={() => runPowerAction('adb shell reboot -p')}
                           >
@@ -347,6 +352,7 @@ export const DashboardView: React.FC = () => {
                         <>
                           <button
                             type="button"
+                            title={t.console.tooltips.rebootSystem}
                             className="btn btn-filled btn-sm"
                             onClick={() => runPowerAction('fastboot reboot')}
                           >
@@ -354,6 +360,7 @@ export const DashboardView: React.FC = () => {
                           </button>
                           <button
                             type="button"
+                            title={t.console.tooltips.rebootBootloader}
                             className="btn btn-tonal btn-sm"
                             onClick={() => runPowerAction('fastboot reboot bootloader')}
                           >
@@ -361,6 +368,7 @@ export const DashboardView: React.FC = () => {
                           </button>
                           <button
                             type="button"
+                            title={t.console.tooltips.rebootRecovery}
                             className="btn btn-tonal btn-sm"
                             onClick={() => runPowerAction('fastboot reboot recovery')}
                           >
@@ -368,6 +376,7 @@ export const DashboardView: React.FC = () => {
                           </button>
                           <button
                             type="button"
+                            title={t.console.tooltips.rebootFastbootd}
                             className="btn btn-tonal btn-sm"
                             onClick={() => runPowerAction('fastboot reboot fastboot')}
                           >

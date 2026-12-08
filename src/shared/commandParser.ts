@@ -4,7 +4,10 @@ export interface ParsedCommand {
   tool: TransportKind | null;
   args: string[];
   isDestructive: boolean;
+  actionKind: 'erase' | 'flash' | 'format' | 'other';
+  targetPartition: string | null;
   hasExplicitTarget: boolean;
+  explicitSerial: string | null;
   isGlobalCommand: boolean;
 }
 
@@ -21,11 +24,20 @@ const GLOBAL_ADB_COMMANDS = new Set([
 
 const GLOBAL_FASTBOOT_COMMANDS = new Set(['devices', 'help', '--version', '-v']);
 
-const DESTRUCTIVE_FASTBOOT = new Set(['flash', 'erase', 'format', 'wipe-super', 'flashing']);
+const DESTRUCTIVE_FASTBOOT = new Set([
+  'flash',
+  'erase',
+  'format',
+  'wipe-super',
+  'flashing',
+  'flashall',
+  'update',
+  'delete-logical-partition'
+]);
 
 /**
  * Tokenize a shell-like command string while preserving quoted paths
- * (including Windows paths with backslashes and spaces).
+ * (including Windows paths with backslashes, spaces, and Cyrillic/Unicode).
  */
 export function tokenizeCommand(input: string): string[] {
   const tokens: string[] = [];
@@ -82,10 +94,18 @@ export function tokenizeCommand(input: string): string[] {
  */
 export function quoteArgIfNeeded(value: string): string {
   if (!value) return '""';
-  if (/[\s"'()]/.test(value)) {
+  if (/[\s"'()&|;<>]/.test(value)) {
     return `"${value.replace(/"/g, '\\"')}"`;
   }
   return value;
+}
+
+/**
+ * Format tool + args cleanly for terminal header display.
+ */
+export function formatArgsForDisplay(tool: TransportKind, args: string[]): string {
+  if (args.length === 0) return tool;
+  return `${tool} ${args.map(quoteArgIfNeeded).join(' ')}`;
 }
 
 /**
@@ -98,7 +118,10 @@ export function classifyCommand(input: string): ParsedCommand {
       tool: null,
       args: [],
       isDestructive: false,
+      actionKind: 'other',
+      targetPartition: null,
       hasExplicitTarget: false,
+      explicitSerial: null,
       isGlobalCommand: true
     };
   }
@@ -107,13 +130,54 @@ export function classifyCommand(input: string): ParsedCommand {
   const tool: TransportKind | null = head === 'adb' ? 'adb' : head === 'fastboot' ? 'fastboot' : null;
   const args = tool ? tokens.slice(1) : tokens;
 
-  const hasExplicitTarget = args.some((arg, index) => {
-    if (arg === '-s' && index + 1 < args.length) return true;
-    if (arg === '-d' || arg === '-e') return true;
-    return false;
-  });
+  let hasExplicitTarget = false;
+  let explicitSerial: string | null = null;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '-s' && i + 1 < args.length) {
+      hasExplicitTarget = true;
+      explicitSerial = args[i + 1];
+      break;
+    }
+    if (arg.startsWith('-s') && arg.length > 2) {
+      hasExplicitTarget = true;
+      explicitSerial = arg.slice(2);
+      break;
+    }
+    if (arg === '-d' || arg === '-e') {
+      hasExplicitTarget = true;
+    }
+  }
 
-  const firstSub = args.find((a) => !a.startsWith('-')) ?? args[0] ?? '';
+  // Locate the first subcommand and following positional arg, skipping `-s <serial>` and `-*` flags
+  let firstSub = '';
+  let secondPositional: string | null = null;
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '-s' && i + 1 < args.length) {
+      i++;
+      continue;
+    }
+    if (a.startsWith('-')) {
+      continue;
+    }
+    if (!firstSub) {
+      firstSub = a.toLowerCase();
+    } else if (!secondPositional) {
+      secondPositional = a.toLowerCase();
+      break;
+    }
+  }
+  if (!firstSub && args.length > 0) {
+    firstSub = args[0].toLowerCase();
+  }
+
+  const actionKind: ParsedCommand['actionKind'] =
+    tool === 'fastboot' && (firstSub === 'erase' || firstSub === 'flash' || firstSub === 'format')
+      ? firstSub
+      : 'other';
+
+  const targetPartition = actionKind !== 'other' ? secondPositional : null;
 
   const isGlobalCommand =
     tool === 'adb'
@@ -126,12 +190,23 @@ export function classifyCommand(input: string): ParsedCommand {
   if (tool === 'fastboot') {
     if (DESTRUCTIVE_FASTBOOT.has(firstSub)) {
       isDestructive = !(firstSub === 'flashing' && args.includes('get_unlock_ability'));
+    } else if (args.includes('-w')) {
+      isDestructive = true;
     } else if (firstSub === 'oem' && (args.includes('unlock') || args.includes('lock'))) {
       isDestructive = true;
     }
   } else if (tool === 'adb') {
-    if (firstSub === 'uninstall' || (firstSub === 'shell' && args.includes('clear'))) {
+    if (firstSub === 'uninstall') {
       isDestructive = true;
+    } else if (firstSub === 'shell') {
+      const shellSub = args.slice(args.indexOf('shell') + 1).join(' ').toLowerCase();
+      if (
+        /\bpm\s+(clear|uninstall)\b/.test(shellSub) ||
+        /\brm\s+/.test(shellSub) ||
+        /\bdd\s+/.test(shellSub)
+      ) {
+        isDestructive = true;
+      }
     }
   }
 
@@ -139,7 +214,10 @@ export function classifyCommand(input: string): ParsedCommand {
     tool,
     args,
     isDestructive,
+    actionKind,
+    targetPartition,
     hasExplicitTarget,
+    explicitSerial,
     isGlobalCommand
   };
 }
