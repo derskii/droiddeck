@@ -13,8 +13,8 @@
     "build:renderer": "vite build",
     "build": "npm run build:electron && npm run build:renderer",
     "icons": "node scripts/generate-icons.mjs",
-    "dist:win": "npm run build && electron-builder --win --x64",
-    "dist:linux": "npm run build && electron-builder --linux"
+    "dist:win": "npm run build && electron-builder --win --x64 --publish never",
+    "dist:linux": "npm run build && electron-builder --linux --publish never"
   },
   "dependencies": {
     "adm-zip": "^0.5.16",
