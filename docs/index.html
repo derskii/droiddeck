@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DroidDeck — Minimalist MD3 ADB &amp; Fastboot Manager</title>
+    <style>
+      :root {
+        --surface: #0f1414;
+        --surface-low: #161c1c;
+        --surface-card: #1b2222;
+        --surface-high: #242c2c;
+        --on-surface: #e1e8e7;
+        --muted: #9eadaa;
+        --primary: #80cbc4;
+        --on-primary: #003733;
+        --primary-container: #144f4a;
+        --on-primary-container: #b2ebe5;
+        --outline: rgba(158, 173, 170, 0.18);
+        --ease: cubic-bezier(0.2, 0, 0, 1);
+      }
+      [data-theme='light'] {
+        --surface: #f5f9f8;
+        --surface-low: #eff4f3;
+        --surface-card: #e8efee;
+        --surface-high: #dde6e5;
+        --on-surface: #171d1c;
+        --muted: #4c5957;
+        --primary: #006a64;
+        --on-primary: #ffffff;
+        --primary-container: #a8eee7;
+        --on-primary-container: #00201e;
+        --outline: rgba(23, 29, 28, 0.12);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--surface);
+        color: var(--on-surface);
+        font-family: 'Segoe UI Variable', 'Inter', 'Ubuntu', system-ui, -apple-system, sans-serif;
+        line-height: 1.6;
+        transition: background-color 240ms var(--ease), color 240ms var(--ease);
+      }
+      .container {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        backdrop-filter: blur(12px);
+        background: color-mix(in srgb, var(--surface) 84%, transparent);
+        border-bottom: 1px solid var(--outline);
+      }
+      .nav {
+        height: 64px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 18px;
+        text-decoration: none;
+        color: inherit;
+      }
+      .brand-badge {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        background: var(--primary-container);
+        color: var(--on-primary-container);
+        display: grid;
+        place-items: center;
+        font-family: ui-monospace, monospace;
+        font-weight: 800;
+      }
+      .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .pill-btn {
+        height: 38px;
+        padding: 0 18px;
+        border-radius: 999px;
+        border: 1px solid var(--outline);
+        background: var(--surface-card);
+        color: var(--on-surface);
+        font-family: inherit;
+        font-size: 13.5px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: transform 150ms var(--ease), background-color 180ms var(--ease);
+      }
+      .pill-btn:hover {
+        background: var(--surface-high);
+      }
+      .pill-btn:active {
+        transform: scale(0.97);
+      }
+      .pill-btn.primary {
+        background: var(--primary);
+        color: var(--on-primary);
+        border-color: transparent;
+      }
+      .hero {
+        padding: 64px 0 36px;
+        text-align: center;
+      }
+      .hero-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: var(--primary-container);
+        color: var(--on-primary-container);
+        font-size: 12.5px;
+        font-weight: 600;
+        margin-bottom: 20px;
+      }
+      h1 {
+        margin: 0 auto 16px;
+        max-width: 780px;
+        font-size: clamp(32px, 5vw, 52px);
+        line-height: 1.12;
+        letter-spacing: -0.03em;
+      }
+      .hero p {
+        margin: 0 auto 28px;
+        max-width: 650px;
+        font-size: 17px;
+        color: var(--muted);
+      }
+      .hero-cta {
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 44px;
+      }
+      .hero-shot {
+        border-radius: 24px;
+        overflow: hidden;
+        border: 1px solid var(--outline);
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.42);
+        background: var(--surface-low);
+      }
+      .hero-shot img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .section {
+        padding: 44px 0;
+      }
+      .section-title {
+        font-size: 26px;
+        letter-spacing: -0.02em;
+        margin: 0 0 8px;
+      }
+      .section-sub {
+        margin: 0 0 26px;
+        color: var(--muted);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 16px;
+      }
+      .card {
+        background: var(--surface-card);
+        border: 1px solid var(--outline);
+        border-radius: 22px;
+        padding: 22px;
+      }
+      .card h3 {
+        margin: 0 0 8px;
+        font-size: 17px;
+      }
+      .card p {
+        margin: 0;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .shots-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 18px;
+      }
+      .shot-card {
+        background: var(--surface-card);
+        border: 1px solid var(--outline);
+        border-radius: 22px;
+        overflow: hidden;
+      }
+      .shot-card img {
+        width: 100%;
+        display: block;
+      }
+      .shot-card .cap {
+        padding: 14px 18px;
+        font-size: 13.5px;
+        color: var(--muted);
+      }
+      .downloads-box {
+        background: var(--surface-card);
+        border: 1px solid var(--outline);
+        border-radius: 26px;
+        padding: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+      footer {
+        padding: 36px 0 48px;
+        color: var(--muted);
+        font-size: 13.5px;
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        border-top: 1px solid var(--outline);
+        margin-top: 32px;
+      }
+      code {
+        font-family: ui-monospace, monospace;
+        background: var(--surface-high);
+        padding: 2px 6px;
+        border-radius: 6px;
+        font-size: 0.9em;
+      }
+    </style>
+  </head>
+  <body data-theme="dark">
+    <header>
+      <div class="container nav">
+        <a class="brand" href="#">
+          <span class="brand-badge">&gt;_</span>
+          <span>DroidDeck</span>
+        </a>
+        <div class="nav-actions">
+          <button id="langToggle" class="pill-btn" type="button">EN</button>
+          <button id="themeToggle" class="pill-btn" type="button">☀ / ☾</button>
+          <a
+            class="pill-btn primary"
+            href="https://github.com/derskii/droiddeck/releases/latest"
+            target="_blank"
+            rel="noopener"
+            data-i18n="navDownload"
+          >
+            Скачать v1.0.0
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="hero">
+        <span class="hero-chip" data-i18n="heroBadge">Material Design 3 · Windows &amp; Linux · RU / EN</span>
+        <h1 data-i18n="heroTitle">Минималистичный графический менеджер для ADB и Fastboot</h1>
+        <p data-i18n="heroDesc">
+          Живое автоопределение подключённых устройств, встроенное автодополнение команд по клавише Tab
+          и телеметрия батареи в реальном времени — без ручного ввода adb devices и fastboot devices.
+        </p>
+        <div class="hero-cta">
+          <a
+            class="pill-btn primary"
+            href="https://github.com/derskii/droiddeck/releases/latest"
+            target="_blank"
+            rel="noopener"
+            data-i18n="ctaReleases"
+          >
+            Скачать для Windows и Linux
+          </a>
+          <a
+            class="pill-btn"
+            href="https://github.com/derskii/droiddeck"
+            target="_blank"
+            rel="noopener"
+            data-i18n="ctaGithub"
+          >
+            Репозиторий GitHub
+          </a>
+        </div>
+
+        <div class="hero-shot">
+          <img src="./assets/dashboard-dark-ru.png" alt="DroidDeck Material Design 3 Dashboard" />
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title" data-i18n="featuresTitle">Ключевые возможности</h2>
+        <p class="section-sub" data-i18n="featuresSub">
+          Создан для повседневной работы с Android без лишнего визуального шума.
+        </p>
+        <div class="grid">
+          <div class="card">
+            <h3 data-i18n="f1Title">Автоопределение устройств</h3>
+            <p data-i18n="f1Desc">
+              Устройства в ADB, Recovery, Sideload, Fastboot и Fastbootd определяются автоматически в фоне
+              и отображаются в верхней панели и обзоре.
+            </p>
+          </div>
+          <div class="card">
+            <h3 data-i18n="f2Title">Умное автодополнение по Tab</h3>
+            <p data-i18n="f2Desc">
+              Наберите <code>fas</code> — появится подсказка <code>tboot</code>. Нажмите <code>Tab</code>,
+              чтобы дополнить команду, подкоманду, флаг или раздел памяти.
+            </p>
+          </div>
+          <div class="card">
+            <h3 data-i18n="f3Title">Датчики АКБ (ADB и Fastboot)</h3>
+            <p data-i18n="f3Desc">
+              Заряд, температура (°C), напряжение (mV/V), ток (mA), мощность (W), циклы и здоровье в ADB,
+              а также <code>battery-voltage</code> и <code>battery-soc-ok</code> в Fastboot.
+            </p>
+          </div>
+          <div class="card">
+            <h3 data-i18n="f4Title">Подлинный Material Design 3</h3>
+            <p data-i18n="f4Desc">
+              Тональные поверхности MD3, плавные переходы, тёмная и светлая темы, 5 цветовых акцентов и
+              мгновенное переключение между русским и английским языками.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title" data-i18n="shotsTitle">Скриншоты интерфейса</h2>
+        <p class="section-sub" data-i18n="shotsSub">Реальные снимки окна приложения на Windows и Linux.</p>
+        <div class="shots-grid">
+          <div class="shot-card">
+            <img src="./assets/console-autocomplete-ru.png" alt="Tab Autocomplete Console" />
+            <div class="cap" data-i18n="shot1">Умная консоль с inline-подсказкой и автодополнением по Tab</div>
+          </div>
+          <div class="shot-card">
+            <img src="./assets/tools-dark-ru.png" alt="Quick Tools" />
+            <div class="cap" data-i18n="shot2">Быстрые инструменты: APK, прошивка разделов, Sideload и Wi-Fi ADB</div>
+          </div>
+          <div class="shot-card">
+            <img src="./assets/dashboard-light-en.png" alt="Light Theme English" />
+            <div class="cap" data-i18n="shot3">Светлая тема MD3 (акцент Pixel Blue) и английский интерфейс</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="downloads-box">
+          <div>
+            <h2 style="margin: 0 0 6px" data-i18n="dlTitle">Готовые сборки v1.0.0</h2>
+            <p style="margin: 0; color: var(--muted)" data-i18n="dlDesc">
+              Windows (Setup + Portable .exe) и Linux (.AppImage, .deb, .tar.gz) с проверкой SHA-256.
+            </p>
+          </div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap">
+            <a
+              class="pill-btn primary"
+              href="https://github.com/derskii/droiddeck/releases/latest"
+              target="_blank"
+              rel="noopener"
+              data-i18n="dlBtn"
+            >
+              Перейти к релизам GitHub
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <span>DroidDeck · MIT License</span>
+        <span>Built with Electron + React + TypeScript + Material Design 3</span>
+      </footer>
+    </main>
+
+    <script>
+      const i18n = {
+        ru: {
+          navDownload: 'Скачать v1.0.0',
+          heroBadge: 'Material Design 3 · Windows и Linux · RU / EN',
+          heroTitle: 'Минималистичный графический менеджер для ADB и Fastboot',
+          heroDesc:
+            'Живое автоопределение подключённых устройств, встроенное автодополнение команд по клавише Tab и телеметрия батареи в реальном времени — без ручного ввода adb devices и fastboot devices.',
+          ctaReleases: 'Скачать для Windows и Linux',
+          ctaGithub: 'Репозиторий GitHub',
+          featuresTitle: 'Ключевые возможности',
+          featuresSub: 'Создан для повседневной работы с Android без лишнего визуального шума.',
+          f1Title: 'Автоопределение устройств',
+          f1Desc:
+            'Устройства в ADB, Recovery, Sideload, Fastboot и Fastbootd определяются автоматически в фоне и отображаются в верхней панели и обзоре.',
+          f2Title: 'Умное автодополнение по Tab',
+          f2Desc:
+            'Наберите <code>fas</code> — появится подсказка <code>tboot</code>. Нажмите <code>Tab</code>, чтобы дополнить команду, подкоманду, флаг или раздел памяти.',
+          f3Title: 'Датчики АКБ (ADB и Fastboot)',
+          f3Desc:
+            'Заряд, температура (°C), напряжение (mV/V), ток (mA), мощность (W), циклы и здоровье в ADB, а также <code>battery-voltage</code> и <code>battery-soc-ok</code> в Fastboot.',
+          f4Title: 'Подлинный Material Design 3',
+          f4Desc:
+            'Тональные поверхности MD3, плавные переходы, тёмная и светлая темы, 5 цветовых акцентов и мгновенное переключение между русским и английским языками.',
+          shotsTitle: 'Скриншоты интерфейса',
+          shotsSub: 'Реальные снимки окна приложения.',
+          shot1: 'Умная консоль с inline-подсказкой и автодополнением по Tab',
+          shot2: 'Быстрые инструменты: APK, прошивка разделов, Sideload и Wi-Fi ADB',
+          shot3: 'Светлая тема MD3 (акцент Pixel Blue) и английский интерфейс',
+          dlTitle: 'Готовые сборки v1.0.0',
+          dlDesc: 'Windows (Setup + Portable .exe) и Linux (.AppImage, .deb, .tar.gz) с проверкой SHA-256.',
+          dlBtn: 'Перейти к релизам GitHub'
+        },
+        en: {
+          navDownload: 'Download v1.0.0',
+          heroBadge: 'Material Design 3 · Windows & Linux · RU / EN',
+          heroTitle: 'Minimalist Graphical Manager for ADB & Fastboot',
+          heroDesc:
+            'Live device auto-detection, inline Tab command autocompletion, and real-time battery telemetry — no more typing adb devices or fastboot devices.',
+          ctaReleases: 'Download for Windows & Linux',
+          ctaGithub: 'GitHub Repository',
+          featuresTitle: 'Core Features',
+          featuresSub: 'Engineered for everyday Android workflows without visual clutter.',
+          f1Title: 'Zero-Command Device Discovery',
+          f1Desc:
+            'Automatically detects ADB, Recovery, Sideload, Fastboot, and Fastbootd devices in the background and surfaces them in the top bar and dashboard.',
+          f2Title: 'Inline Tab Autocompletion',
+          f2Desc:
+            'Type <code>fas</code> to see ghost <code>tboot</code>. Press <code>Tab</code> to complete tools, subcommands, flags, and partition names.',
+          f3Title: 'Battery & Power Sensors',
+          f3Desc:
+            'Level, temperature (°C), voltage (mV/V), current (mA), power (W), cycle count, and health in ADB — plus <code>battery-voltage</code> & <code>battery-soc-ok</code> in Fastboot.',
+          f4Title: 'Authentic Material Design 3',
+          f4Desc:
+            'MD3 tonal surfaces, emphasized motion curves, Dark & Light themes, 5 accent palettes, and instant Russian / English switching.',
+          shotsTitle: 'Interface Screenshots',
+          shotsSub: 'Real captures from the desktop app.',
+          shot1: 'Smart console with inline ghost suggestion & Tab completion',
+          shot2: 'Quick Tools: APK installer, Fastboot flasher, Sideload & Wireless ADB',
+          shot3: 'MD3 Light theme (Pixel Blue accent) with English localization',
+          dlTitle: 'Verified Releases v1.0.0',
+          dlDesc: 'Windows (Setup + Portable .exe) and Linux (.AppImage, .deb, .tar.gz) with SHA-256 checksums.',
+          dlBtn: 'Open GitHub Releases'
+        }
+      };
+
+      let lang = 'ru';
+      const langBtn = document.getElementById('langToggle');
+      const themeBtn = document.getElementById('themeToggle');
+
+      function applyLang(next) {
+        lang = next;
+        document.documentElement.lang = next;
+        langBtn.textContent = next === 'ru' ? 'EN' : 'RU';
+        for (const el of document.querySelectorAll('[data-i18n]')) {
+          const key = el.getAttribute('data-i18n');
+          if (i18n[next][key]) el.innerHTML = i18n[next][key];
+        }
+      }
+
+      langBtn.addEventListener('click', () => applyLang(lang === 'ru' ? 'en' : 'ru'));
+      themeBtn.addEventListener('click', () => {
+        const cur = document.body.getAttribute('data-theme');
+        document.body.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
+      });
+    </script>
+  </body>
+</html>

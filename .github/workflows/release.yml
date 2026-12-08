@@ -1,0 +1,112 @@
+name: Build & Release DroidDeck
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Typecheck & Unit Tests (${{ matrix.os }})
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  build-windows:
+    name: Build & Smoke-Test Windows
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run dist:win
+      - name: Smoke test unpacked Windows executable
+        shell: pwsh
+        run: |
+          $exe = Join-Path (Resolve-Path "release/win-unpacked") "DroidDeck.exe"
+          if (-not (Test-Path $exe)) { throw "Missing DroidDeck.exe" }
+          $proc = Start-Process -FilePath $exe -ArgumentList "--smoke-test" -PassThru
+          if (-not $proc.WaitForExit(20000)) {
+            $proc.Kill()
+            throw "Windows smoke test timed out"
+          }
+          if ($proc.ExitCode -ne 0) {
+            throw "Windows smoke test exited with code $($proc.ExitCode)"
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-builds
+          path: |
+            release/*.exe
+            !release/win-unpacked/**
+
+  build-linux:
+    name: Build & Smoke-Test Linux
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run dist:linux
+      - name: Smoke test Linux build under Xvfb
+        run: |
+          chmod +x release/linux-unpacked/droiddeck
+          xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" \
+            ./release/linux-unpacked/droiddeck --no-sandbox --smoke-test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-builds
+          path: |
+            release/*.AppImage
+            release/*.deb
+            release/*.tar.gz
+
+  release:
+    name: Publish GitHub Release
+    needs: [build-windows, build-linux]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Generate SHA256 Checksums
+        working-directory: artifacts
+        run: sha256sum * > SHA256SUMS.txt
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: DroidDeck ${{ github.ref_name }}
+          generate_release_notes: true
+          body: |
+            ### DroidDeck — Minimalist MD3 ADB & Fastboot Manager (Windows & Linux)
+
+            **Highlights / Основные возможности:**
+            - **Live Device Auto-Detection:** Connected ADB, Recovery, Sideload, Fastboot, and Fastbootd devices appear automatically without running `adb devices` or `fastboot devices`.
+            - **Smart Console with Inline Tab Autocomplete:** Start typing `fas` → inline ghost `tboot` → press `Tab` to complete commands, subcommands, partitions, and `adb shell` recipes.
+            - **Battery & Power Telemetry:** Real-time charge %, temperature (°C), voltage (mV/V), current (mA), power (W), health, chemistry, cycle count, and Fastboot `battery-voltage` / `battery-soc-ok`.
+            - **Material Design 3 UI:** Smooth emphasized motion, Dark & Light themes, 5 tonal accent palettes, and full **Russian & English** localization.
+          files: artifacts/*
